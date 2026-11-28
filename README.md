@@ -1,4 +1,12 @@
-# pydn
+<p align="center"><img src="docs/assets/banner.png" alt="pydn: Run single-file Python scripts with their dependencies installed automatically" width="880"></p>
+
+<p align="center"><strong>Run single-file Python scripts with their dependencies installed automatically</strong></p>
+
+<p align="center"><a href="https://github.com/conao3/python-pydn/stargazers"><img src="https://img.shields.io/github/stars/conao3/python-pydn?style=flat" alt="GitHub stars"></a></p>
+
+<p align="center"><a href="#installation">Installation</a> | <a href="#usage">Usage</a> | <a href="#how-it-works">How It Works</a> | <a href="#license">License</a></p>
+
+<h1>pydn</h1>
 
 A lightweight tool for running single-file Python scripts with automatic dependency management.
 

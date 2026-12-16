@@ -8,21 +8,19 @@
 
 <h1>pydn</h1>
 
-A lightweight tool for running single-file Python scripts with automatic dependency management.
-
-## Overview
-
-pydn lets you declare dependencies directly in your Python scripts using special comments. When you run a script with pydn, it automatically creates an isolated virtual environment, installs the required packages, and executes your code. Dependencies are cached for fast subsequent runs.
+pydn reads dependency declarations embedded in a Python script, installs them into an isolated virtual environment, and runs the script. You don't need a separate requirements file or an activated environment.
 
 ## Installation
 
-```bash
+pydn requires Python 3.11 or later with the standard-library `venv` and `ensurepip` modules.
+
+```sh
 pip install pydn
 ```
 
 Or install from source:
 
-```bash
+```sh
 git clone https://github.com/conao3/python-pydn.git
 cd python-pydn
 pip install .
@@ -30,62 +28,57 @@ pip install .
 
 ## Usage
 
-Add dependency declarations to your Python script using `# pydn:` comments:
+Add one dependency per `# pydn:` comment. The comment must start at the beginning of the line; text inside a string is not a declaration.
 
 ```python
 # pydn: pyyaml~=6.0.1
 
 import yaml
 
-raw = '''\
-name: John Smith
-age: 33
-'''
-
-data = yaml.safe_load(raw)
+data = yaml.safe_load("name: John Smith\nage: 33\n")
 print(data)
 ```
 
-Then run your script with pydn:
-
-```bash
+```sh
 pydn your_script.py
 ```
 
-On the first run, pydn will:
-1. Create a virtual environment specific to your script
-2. Install the declared dependencies
-3. Execute your script
+Arguments after the script name are for the script, not pydn:
 
-Subsequent runs use the cached environment for instant execution.
-
-## Syntax
-
-Dependencies are declared with comments at the top of your file:
-
-```python
-# pydn: package~=version
+```sh
+pydn report.py --format json "December report"
 ```
 
-You can specify multiple dependencies:
+Declarations can use pip requirement syntax, including version ranges, extras, environment markers, and direct references. Pip command-line options such as `-r` and `--index-url` are not declarations.
 
 ```python
-# pydn: requests~=2.31.0
-# pydn: pandas~=2.0.0
-# pydn: matplotlib~=3.8.0
+# pydn: requests[socks]>=2.31,<3
+# pydn: importlib-metadata>=7; python_version < "3.12"
 ```
 
-The version specifier follows standard pip syntax (`~=`, `>=`, `==`, etc.).
+Use `--offline` **before** the script name to skip all dependency installs. It runs a script with dependencies only if its matching environment is already cached. A script with no dependencies can run on a cold cache, using Python's bundled virtual environment support. This flag does not restrict network access by the script itself.
+
+```sh
+pydn --offline report.py --format json
+```
+
+You can also run `python -m pydn`. The command returns the script's exit status when setup succeeds. If setup fails, pydn exits nonzero without running the script.
 
 ## How It Works
 
-- Virtual environments are stored in `~/.cache/pydn/venv/`
-- Each script gets its own isolated environment (identified by file path hash)
-- Dependency installations are cached and only re-run when declarations change
+- Virtual environments are stored in `~/.cache/pydn/venv/`.
+- Each combination of resolved script path, Python interpreter, and dependency declarations gets its own environment. Adding, changing, or removing requirements selects a different cache entry. If you restore earlier declarations, pydn can reuse that earlier environment.
+- A cache entry becomes reusable only after the virtual environment and all dependencies are ready. Failed setup is retried on the next normal run.
+- Environments from older pydn versions are not reused. To reclaim space or force a fresh install, remove the cache directory when no pydn commands are running.
+- Only run scripts and install dependencies you trust: a virtual environment isolates Python packages, not the actions of the script or packages.
 
-## Requirements
+## Development
 
-- Python 3.11 or later
+The test suite uses only Python's standard library. Tests that exercise pip use locally generated fixtures and disable package indexes.
+
+```sh
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
 
 ## License
 

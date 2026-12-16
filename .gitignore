@@ -1,3 +1,5 @@
-__pycache__
-.vnev
-dist
+__pycache__/
+.venv/
+.vnev/
+.ruff_cache/
+dist/

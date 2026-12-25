@@ -25,6 +25,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("file", help="file to execute")
     parser.add_argument("script_args", nargs=argparse.REMAINDER, help="arguments for the script")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # argparse drops a "--" that directly follows the script name unless an
+    # earlier "--" already ended pydn's own options.
+    for index, argument in enumerate(argv):
+        if argument == "--":
+            break
+        if argument == "-" or not argument.startswith("-"):
+            argv.insert(index, "--")
+            break
     return parser.parse_args(argv)
 
 
@@ -141,7 +150,16 @@ def main(argv: list[str] | None = None) -> int:
         script_path = args.file if args.file != "-" else str(filepath)
         result = subprocess.run([str(python), "--", script_path, *args.script_args], check=False)
         return exit_status(result.returncode)
-    except (OSError, PydnError, SyntaxError, UnicodeError, tokenize.TokenError) as exc:
+    # pathlib raises RuntimeError for an unknown home directory or, before
+    # Python 3.13, a symlink loop.
+    except (
+        OSError,
+        PydnError,
+        RuntimeError,
+        SyntaxError,
+        UnicodeError,
+        tokenize.TokenError,
+    ) as exc:
         print(f"pydn: {exc}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

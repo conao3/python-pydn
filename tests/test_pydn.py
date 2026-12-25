@@ -77,6 +77,34 @@ class DependencyTests(unittest.TestCase):
             self.assertIsNone(pydn.cached_python(cache))
             self.assertEqual(list(cache.iterdir()), [])
 
+    def test_unknown_home_directory_is_reported_without_traceback(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(pathlib.Path, "home", side_effect=RuntimeError("no home directory")),
+            patch.object(sys, "stderr", new_callable=io.StringIO) as stderr,
+        ):
+            script = pathlib.Path(directory) / "script.py"
+            script.write_text("", encoding="utf-8")
+            self.assertEqual(pydn.main([str(script)]), 1)
+            self.assertEqual(stderr.getvalue(), "pydn: no home directory\n")
+
+    def test_parse_args_forwards_everything_after_script(self):
+        for argv, offline, file, script_args in (
+            (["s.py", "--", "a"], False, "s.py", ["--", "a"]),
+            (["s.py", "--"], False, "s.py", ["--"]),
+            (["s.py", "--", "--", "a"], False, "s.py", ["--", "--", "a"]),
+            (["s.py", "a", "--", "--offline"], False, "s.py", ["a", "--", "--offline"]),
+            (["s.py", "--offline"], False, "s.py", ["--offline"]),
+            (["--offline", "s.py", "--", "a"], True, "s.py", ["--", "a"]),
+            (["--offline", "--", "-s.py", "--", "a"], True, "-s.py", ["--", "a"]),
+            (["-", "--", "a"], False, "-", ["--", "a"]),
+        ):
+            with self.subTest(argv=argv):
+                args = pydn.parse_args(argv)
+                self.assertEqual(
+                    (args.offline, args.file, args.script_args), (offline, file, script_args)
+                )
+
     def test_signal_exit_status(self):
         self.assertEqual(pydn.exit_status(-15), 143)
 

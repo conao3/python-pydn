@@ -15,6 +15,15 @@ from pydn import __main__ as pydn
 SOURCE_DIR = pathlib.Path(__file__).resolve().parents[1] / "src"
 
 
+def fake_setup_step(command, description):
+    """Create only the files that mark a virtual environment as usable."""
+    venv = pathlib.Path(command[-1])
+    (venv / "pyvenv.cfg").touch()
+    python = pydn.venv_python(venv)
+    python.parent.mkdir()
+    python.touch()
+
+
 class DependencyTests(unittest.TestCase):
     def test_parse_only_top_level_comments_and_preserve_colons(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -76,6 +85,39 @@ class DependencyTests(unittest.TestCase):
                 pydn.prepare_environment(cache, [], offline=True)
             self.assertIsNone(pydn.cached_python(cache))
             self.assertEqual(list(cache.iterdir()), [])
+
+    def test_failed_publication_removes_environment_and_keeps_pointer(self):
+        for error in (PermissionError, KeyboardInterrupt):
+            with (
+                self.subTest(error=error),
+                tempfile.TemporaryDirectory() as directory,
+                patch.object(pydn, "setup_step", side_effect=fake_setup_step),
+                patch.object(pathlib.Path, "replace", side_effect=error),
+            ):
+                cache = pathlib.Path(directory)
+                pointer = cache / "ready"
+                pointer.write_bytes(b"env-missing\n")
+                with self.assertRaises(error):
+                    pydn.prepare_environment(cache, [], offline=True)
+                self.assertEqual(list(cache.iterdir()), [pointer])
+                self.assertEqual(pointer.read_bytes(), b"env-missing\n")
+
+    def test_interrupt_after_publication_keeps_environment(self):
+        replace = pathlib.Path.replace
+
+        def interrupted_replace(source, target):
+            replace(source, target)
+            raise KeyboardInterrupt
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(pydn, "setup_step", side_effect=fake_setup_step),
+            patch.object(pathlib.Path, "replace", interrupted_replace),
+        ):
+            cache = pathlib.Path(directory)
+            with self.assertRaises(KeyboardInterrupt):
+                pydn.prepare_environment(cache, [], offline=True)
+            self.assertIsNotNone(pydn.cached_python(cache))
 
     def test_unknown_home_directory_is_reported_without_traceback(self):
         with (

@@ -129,7 +129,9 @@ def prepare_environment(
         pointer.replace(cache_dir / "ready")
         return python
     finally:
-        if not complete:
+        # Publishing moves the pointer out of the venv, so one left behind means
+        # the venv is unused. A venv must survive an interrupt after the move.
+        if not complete or pointer.exists():
             shutil.rmtree(venv, ignore_errors=True)
 
 

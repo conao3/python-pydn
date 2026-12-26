@@ -1,0 +1,43 @@
+{
+  "stage": 1,
+  "scope": [
+    "src/pydn/__init__.py",
+    "src/pydn/__main__.py",
+    "sample/01_hello/hello.py",
+    "tests/test_pydn.py"
+  ],
+  "disposition": "Audit only, pending independent verification",
+  "findings": [
+    {
+      "id": "A1",
+      "category": "bug",
+      "location": "src/pydn/__main__.py:128-133",
+      "title": "Failed publication leaves an unused environment",
+      "evidence": "complete becomes true before pointer.replace succeeds. A PermissionError leaves env-*/.ready and the entire environment on disk with no usable pointer. Each retry can accumulate another copy.",
+      "verification": "Force replace to fail after setup. Check cleanup of the unpublished directory and preservation of any previous ready pointer. Account for interruption immediately after successful replacement before changing the cleanup guard."
+    },
+    {
+      "id": "A2",
+      "category": "coverage gap",
+      "location": "tests/test_pydn.py:60-67",
+      "title": "Missing targets mask invalid pointer names",
+      "evidence": "The traversal and absolute names have no fixture with pyvenv.cfg and an interpreter. Forcing re.fullmatch to succeed still passes the whole test. The malformed bytes and missing environment cases have separate value.",
+      "verification": "Create a directory named invalid under the temporary cache with both required files. A ready pointer naming invalid must be rejected even though both files exist. Keep the existing cases."
+    },
+    {
+      "id": "A3",
+      "category": "duplicated setup",
+      "location": "tests/test_pydn.py:195-197",
+      "title": "The invalid script fixture is written twice",
+      "evidence": "Both subtests write identical invalid.py contents. The missing.py case reads a different path and leaves the fixture untouched.",
+      "verification": "Check that writing invalid.py once before the loop retains both error paths and cache assertions."
+    }
+  ],
+  "clear": [
+    "Entire tests that cannot fail",
+    "Redundant wrappers",
+    "Comments repeating code",
+    "Dead legacy paths",
+    "Fixed sleeps"
+  ]
+}

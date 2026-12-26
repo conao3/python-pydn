@@ -1,0 +1,19 @@
+pydn exports no package-level definitions.
+Console script pydn = pydn.__main__:main
+Module invocation python -m pydn
+Usage: pydn [--offline] [--] file [script_args ...]
+Column-zero # pydn: requirement comments select dependencies.
+Offline requires cached dependencies. Dependency-free scripts can start cold.
+Exit codes: child status, 128 + signal, 1 setup error, 2 usage error, 130 interrupt.
+
+Non-private definitions in pydn.__main__ (implementation surface)
+class PydnError(Exception)
+parse_args(argv: list[str] | None = None) -> argparse.Namespace
+read_dependencies(filepath: pathlib.Path) -> list[str]
+environment_key(filepath: pathlib.Path, requirements: list[str]) -> str
+venv_python(venv: pathlib.Path) -> pathlib.Path
+cached_python(cache_dir: pathlib.Path) -> pathlib.Path | None
+setup_step(command: list[str], description: str) -> None
+prepare_environment(cache_dir: pathlib.Path, requirements: list[str], *, offline: bool) -> pathlib.Path
+exit_status(returncode: int) -> int
+main(argv: list[str] | None = None) -> int
